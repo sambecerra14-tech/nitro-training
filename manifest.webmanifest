@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "Nitro Training",
+  "short_name": "Nitro",
+  "description": "Tus rutinas, tu ficha y tu progreso de entrenamiento.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0A0F",
+  "theme_color": "#0A0A0F",
+  "categories": ["fitness", "health"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Mis rutinas",
+      "url": "./#/rutinas"
+    },
+    {
+      "name": "Pulsaciones",
+      "url": "./#/pulso"
+    }
+  ]
+}
