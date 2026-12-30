@@ -34,5 +34,60 @@
   </head>
   <body>
     <div id="app"><div id="boot">N</div></div>
+    <script>
+      // Si la app no llega a arrancar, que se sepa y se pueda salir de ahí. No toca lo guardado.
+      (function () {
+        var fail = "";
+        addEventListener(
+          "error",
+          function (e) {
+            fail = fail || e.message || "No se ha podido descargar la app";
+            if (document.getElementById("boot")) setTimeout(show, 1500);
+          },
+          true,
+        );
+        setTimeout(show, 15000);
+        function show() {
+          var boot = document.getElementById("boot");
+          if (!boot || boot.dataset.shown) return;
+          boot.dataset.shown = 1;
+          boot.style.cssText =
+            "font:400 17px/1.4 system-ui;color:#fff;padding:32px;text-align:center";
+          boot.innerHTML =
+            '<div><p style="font-size:22px;font-weight:700;margin:0 0 8px">Nitro no ha podido abrirse</p>' +
+            '<p style="margin:0 0 24px;color:#c7c7cc">Comprueba tu conexión y vuelve a cargar. Tus entrenos siguen guardados.</p>' +
+            '<button style="font:600 19px system-ui;min-height:56px;padding:0 32px;border:0;border-radius:28px;background:#ff9500;color:#000">Volver a cargar</button>' +
+            '<p id="why" style="margin:24px 0 0;font-size:13px;color:#8e8e93"></p></div>';
+          document.getElementById("why").textContent = fail;
+          boot.querySelector("button").onclick = function () {
+            var jobs = [];
+            if (window.caches)
+              jobs.push(
+                caches.keys().then(function (names) {
+                  return Promise.all(
+                    names.map(function (n) {
+                      return n.indexOf("notl-") === 0 && caches.delete(n);
+                    }),
+                  );
+                }),
+              );
+            if (navigator.serviceWorker)
+              jobs.push(
+                navigator.serviceWorker.getRegistration().then(function (r) {
+                  return r && r.unregister();
+                }),
+              );
+            function again() {
+              function go() {
+                location.reload();
+              }
+              // La recarga podría repetir la descarga fallida que guardó el navegador.
+              fetch("./app.js", { cache: "reload" }).then(go, go);
+            }
+            Promise.all(jobs).then(again, again);
+          };
+        }
+      })();
+    </script>
   </body>
 </html>

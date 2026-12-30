@@ -34,14 +34,32 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Con red siempre lo último; sin red, lo guardado.
+const PATIENCE = 4000; // ms: con mala cobertura, mejor abrir lo guardado que esperar
+let slowUntil = 0; // tras una espera, el resto de archivos ya no la repite
+
+// Con red siempre lo último, preguntando al servidor (GitHub deja usar copias de hasta diez
+// minutos). Sin red, o si tarda, lo guardado.
 async function own(request) {
+  const saved = async () =>
+    (await caches.match(request, { ignoreSearch: true })) ||
+    (request.mode === "navigate" ? caches.match("./") : undefined);
+  const live = fetch(request.url, { cache: "no-cache", credentials: "same-origin" }).then(
+    async (res) => {
+      if (res.ok) await (await caches.open(APP_CACHE)).put(request, res.clone());
+      return res;
+    },
+  );
+  live.catch(() => {}); // si ya se ha respondido con lo guardado, su fallo no importa
+  const late = new Promise((done) => setTimeout(done, Date.now() < slowUntil ? 200 : PATIENCE));
   try {
-    const res = await fetch(request);
-    if (res.ok) (await caches.open(APP_CACHE)).put(request, res.clone());
-    return res;
-  } catch {
-    return (await caches.match(request, { ignoreSearch: true })) || caches.match("./");
+    const first = await Promise.race([live, late]);
+    if (first) return first;
+    slowUntil = Date.now() + 30_000;
+    return (await saved()) || (await live);
+  } catch (error) {
+    const copy = await saved();
+    if (copy) return copy;
+    throw error;
   }
 }
 
@@ -49,5 +67,6 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
+  if (url.pathname.endsWith("/version.json")) return; // siempre directo del servidor
   if (url.href.startsWith(self.registration.scope)) event.respondWith(own(request));
 });
