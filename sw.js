@@ -70,3 +70,36 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.endsWith("/version.json")) return; // siempre directo del servidor
   if (url.href.startsWith(self.registration.scope)) event.respondWith(own(request));
 });
+
+// Avisos de mensajes y entrenos. Llegan cifrados: el texto solo se lee aquí.
+self.addEventListener("push", (event) => {
+  let aviso = {};
+  try {
+    aviso = event.data.json();
+  } catch {
+    /* sin texto: se avisa igual, que iPhone lo exige */
+  }
+  event.waitUntil(
+    self.registration.showNotification(aviso.titulo || "Nitro", {
+      body: aviso.cuerpo || "Tienes novedades.",
+      icon: "./icons/icon-192.png",
+      tag: aviso.tag,
+      renotify: !!aviso.tag,
+      data: aviso.ir,
+      lang: "es",
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const ir = event.notification.data || "/";
+  event.waitUntil(
+    (async () => {
+      const [open] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      if (!open) return self.clients.openWindow(`./#${ir}`);
+      open.postMessage({ ir });
+      return open.focus();
+    })(),
+  );
+});
