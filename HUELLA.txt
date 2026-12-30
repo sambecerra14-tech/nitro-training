@@ -1,0 +1,5 @@
+Huella de autoría de Nitro Training, de Sam Becerra.
+Corresponde al proyecto original completo, que es privado.
+
+2026-12-30  commit af38359bb9182e0909890e9f3d7d1c878693e95d
+            sha256 192dc82b1bdf8d2ce5e83742e20c3d554b9cbc0d26d64f265fed82321c6deeec
